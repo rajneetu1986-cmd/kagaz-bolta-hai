@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kagaz Bolta Hai</title>
+<meta name="description" content="Photo lo, awaaz suno. AI reads any Indian paper - prescription, lab report, government form - and speaks it in Hindi, Hinglish, Marathi or English.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Mukta:wght@400;600;700&family=Kalam:wght@400;700&display=swap">
+<style>
+/* VOICE: kind, plain, big - for a grandmother holding a phone
+   IDEA: a sheet of paper that talks - royal-blue school ink on white paper, a red rubber stamp for urgent
+   PICTURE: the paper itself next to its spoken explanation, sentence lighting up as it is read
+   COLOUR/TYPE: ink blue #1b3fae, paper white, stamp red; Baloo 2 headings, Mukta body, Kalam handwriting
+   LAYOUT: blue header band, then paper | result side by side, stacking on phones */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0c1330);--ink:light-dark(#101633,#eef1ff);--soft:light-dark(#eef2ff,#16204a);--line:light-dark(#d5dcf3,#2a3870);--blue:light-dark(#1b3fae,#7d9bff);--band:#1b3fae;--red:#d7263d;--grn:#11804a;--yel:#e8a400;--mut:light-dark(#4a5276,#aab3db)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.55 Mukta,"Noto Sans Devanagari",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Baloo 2",Mukta,sans-serif;line-height:1.1;margin:0;text-wrap:balance}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;min-height:48px;border-radius:14px;border:2px solid var(--line);background:var(--bg);padding:8px 16px;font-weight:700}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+.band{padding:clamp(20px,3.5vw,48px) max(4vw,14px)}.wrap{max-width:1240px;margin:0 auto}
+.hide{display:none!important}.mut{color:var(--mut)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--band);color:#fff}
+.top{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.top h1{font-size:clamp(30px,5vw,48px);font-weight:800}
+.top p{margin:2px 0 0;font-size:18px;opacity:.92}
+.top .sp{flex:1}
+.gear{background:transparent;color:#fff;border-color:#ffffff66}
+.steps{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.steps span{background:#ffffff1f;border-radius:999px;padding:4px 14px;font-weight:600}
+</style>
+<header class="band"><div class="wrap">
+  <div class="top">
+    <svg width="64" height="64" viewBox="0 0 64 64" aria-hidden="true"><path d="M10 6h30l12 12v40H10z" fill="#fff"/><path d="M40 6v12h12" fill="#c9d4ff"/><path d="M17 26h20M17 33h16M17 40h12" stroke="#1b3fae" stroke-width="3" stroke-linecap="round"/><path d="M44 34c4 3 4 11 0 14M49 30c7 6 7 16 0 22" stroke="#ffd34d" stroke-width="3.5" fill="none" stroke-linecap="round"/></svg>
+    <div><h1>Kagaz Bolta Hai</h1><p>Snap any paper. Hear it explained in your language.</p></div>
+    <div class="sp"></div>
+    <button class="gear" id="gearBtn" aria-label="Settings">⚙ Settings</button>
+  </div>
+  <div class="steps"><span>1 · Take a photo</span><span>2 · AI reads it</span><span>3 · Listen and understand</span></div>
+</div></header>
+
+<style>
+.app{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(16px,2.5vw,32px);align-items:start}
+@media(max-width:860px){.app{grid-template-columns:minmax(0,1fr)}}
+.panel{border:2px solid var(--line);border-radius:22px;padding:clamp(14px,2vw,22px);background:var(--bg)}
+.drop{border:3px dashed var(--blue);border-radius:18px;padding:18px;text-align:center;background:var(--soft)}
+.drop.over{background:light-dark(#dfe7ff,#1d2a5e)}
+.big{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;font-size:22px;min-height:64px;background:var(--band);color:#fff;border-color:var(--band)}
+.row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1 1 140px}
+.lbl{font-weight:700;margin:16px 0 8px}
+.samples button{font-size:16px;text-align:left;display:flex;gap:8px;align-items:center}
+.viewer{margin-top:14px;border-radius:16px;overflow:hidden;background:var(--soft);min-height:120px;display:grid;place-items:center}
+.viewer img{display:block;width:100%;max-height:520px;object-fit:contain}
+</style>
+<main class="band"><div class="wrap app">
+<section class="panel" aria-label="Upload paper">
+  <h2 style="font-size:28px">Show your paper</h2>
+  <p class="mut" style="margin:4px 0 12px">Prescription · Lab report · Government form · Notice</p>
+  <div class="drop" id="drop">
+    <button class="big" id="camBtn"><svg width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3l2-3h6l2 3h3v13H4z" fill="none" stroke="#fff" stroke-width="2"/><circle cx="12" cy="13" r="4" fill="none" stroke="#fff" stroke-width="2"/></svg>Take photo</button>
+    <button id="upBtn" style="width:100%;margin-top:10px">Upload from gallery</button>
+    <input type="file" id="camIn" accept="image/*" capture="environment" hidden>
+    <input type="file" id="upIn" accept="image/*" hidden>
+    <p class="mut" style="margin:10px 0 0;font-size:15px">Photo is read and forgotten. Nothing is saved on any server.</p>
+  </div>
+  <div class="lbl">Or try a sample</div>
+  <div class="row samples">
+    <button data-s="rx">💊 Prescription</button>
+    <button data-s="lab">🩸 Lab report</button>
+    <button data-s="form">📄 Government form</button>
+  </div>
+  <div class="viewer" id="viewer"><span class="mut">Your paper will appear here</span></div>
+</section>
+
+<style>
+.langs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;background:var(--soft);padding:6px;border-radius:16px}
+.langs button{border:0;background:transparent;min-height:48px;padding:4px}
+.langs button[aria-pressed=true]{background:var(--band);color:#fff}
+.empty{text-align:center;padding:40px 10px}
+.load{padding:30px 10px;text-align:center}
+.dots{display:inline-flex;gap:8px}.dots i{width:14px;height:14px;border-radius:50%;background:var(--blue);animation:b 1s infinite}
+.dots i:nth-child(2){animation-delay:.15s}.dots i:nth-child(3){animation-delay:.3s}
+@keyframes b{50%{transform:translateY(-10px);opacity:.5}}
+.head{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:16px 0 6px}
+.chip{background:var(--soft);border-radius:999px;padding:2px 12px;font-weight:600;font-size:15px}
+.badge{display:inline-flex;align-items:center;gap:8px;border-radius:12px;padding:6px 14px;font-weight:800;font-size:19px;color:#fff}
+.badge.green{background:var(--grn)}.badge.yellow{background:var(--yel);color:#1c1400}.badge.red{background:var(--red);transform:rotate(-2deg);box-shadow:0 0 0 3px #d7263d44}
+.speak{display:flex;gap:10px;margin:12px 0}
+.speak .big{flex:3}.speak button:last-child{flex:1}
+.say{background:var(--soft);border-radius:16px;padding:14px 16px;font-size:19px;line-height:1.7}
+.say span{border-radius:6px;transition:background .2s}.say span.on{background:#ffd34d;color:#111}
+.boxes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:14px}
+@media(max-width:600px){.boxes{grid-template-columns:minmax(0,1fr)}}
+.box{border:2px solid var(--line);border-radius:16px;padding:12px 14px}
+.box h3{font-size:19px;color:var(--blue);margin-bottom:4px}
+.box ul{margin:0;padding-left:20px}.box li{margin:4px 0}
+.box.u-red{border-color:var(--red)}.box.u-yellow{border-color:var(--yel)}.box.u-green{border-color:var(--grn)}
+.warn{margin-top:14px;border-radius:16px;padding:12px 16px;background:light-dark(#fff1f2,#3a0d16);border:2px solid var(--red)}
+.warn h3{color:var(--red);font-size:19px}.warn ul{margin:6px 0 0;padding-left:20px}
+.warn small{display:inline-block;background:var(--red);color:#fff;border-radius:6px;padding:0 6px;margin-right:6px}
+.unc{margin-top:12px;border-radius:14px;padding:10px 14px;background:light-dark(#fff8e1,#3a2c00);border:2px dashed var(--yel)}
+table{width:100%;border-collapse:collapse;margin-top:8px;font-size:17px}
+th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+th{font-size:15px;color:var(--mut)}td.c{text-align:center}
+.hi{color:var(--red);font-weight:700}.lo{color:#b86e00;font-weight:700}.ok{color:var(--grn);font-weight:700}
+.scroll{overflow-x:auto}.sec{margin-top:18px}.sec h3{font-size:21px}
+.acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}.acts>*{flex:1 1 160px}
+.wa{display:flex;align-items:center;justify-content:center;min-height:48px;border-radius:14px;background:#128c4a;color:#fff;font-weight:700;text-decoration:none}
+.disc{margin-top:16px;font-size:15px;color:var(--mut);border-top:1px solid var(--line);padding-top:10px}
+.err{border:2px solid var(--red);border-radius:16px;padding:16px;margin-top:14px}
+@media(max-width:600px){.tl{display:none}.meds th,.meds td{padding:8px 3px}table{font-size:15px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;color:var(--mut);font-size:14px}.stack td:empty{display:none}}
+</style>
+<section class="panel" aria-label="Result" aria-live="polite">
+  <div class="langs" role="group" aria-label="Language">
+    <button data-l="en" aria-pressed="true">English</button>
+    <button data-l="hi" aria-pressed="false">Hindi</button>
+    <button data-l="hinglish" aria-pressed="false">Hinglish</button>
+    <button data-l="mr" aria-pressed="false">Marathi</button>
+  </div>
+  <div id="out"><div class="empty">
+    <svg width="150" height="120" viewBox="0 0 150 120" aria-hidden="true"><rect x="22" y="10" width="70" height="96" rx="6" fill="var(--soft)" stroke="var(--line)" stroke-width="3"/><path d="M34 34h44M34 48h36M34 62h40M34 76h26" stroke="var(--blue)" stroke-width="4" stroke-linecap="round" opacity=".6"/><path d="M104 44c8 6 8 22 0 28M114 36c14 12 14 32 0 44" stroke="var(--yel)" stroke-width="5" fill="none" stroke-linecap="round"/></svg>
+    <h2 style="font-size:26px;margin-top:8px">Add a photo of your paper</h2>
+    <p class="mut">AI will read it, explain it in simple words, and speak it aloud.<br>No login. No typing. No reading needed.</p>
+  </div></div>
+</section>
+</div></main>
+
+<style>
+.hist{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;margin-top:12px}
+.card{display:flex;gap:12px;align-items:center;text-align:left;border-radius:16px;padding:10px;min-height:84px}
+.card img,.card .ph{width:60px;height:60px;border-radius:10px;object-fit:cover;flex:none;background:var(--soft);display:grid;place-items:center;font-size:28px}
+.card b{display:block;line-height:1.2}.card small{color:var(--mut);font-weight:400}
+.dot{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px}
+.srch{display:flex;gap:8px;flex-wrap:wrap}.srch input{flex:1 1 200px;min-height:52px;border-radius:14px;border:2px solid var(--line);padding:0 14px;background:var(--bg);font-size:18px}
+</style>
+<section class="band" style="padding-top:0"><div class="wrap">
+  <h2 style="font-size:30px">My Kagaz</h2>
+  <p class="mut" style="margin:4px 0 12px">Saved only on this phone. Search by voice: “show yesterday’s prescription”</p>
+  <div class="srch">
+    <input id="q" type="search" placeholder="Search: medicine, report, form…" aria-label="Search my papers">
+    <button id="micBtn">🎤 Voice search</button>
+    <button id="clrBtn">Clear all</button>
+  </div>
+  <div class="hist" id="hist"></div>
+</div></section>
+
+<style>
+footer{background:var(--soft)}footer p{margin:0 0 6px;max-width:900px}
+.modal{position:fixed;inset:0;background:#000a;display:grid;place-items:center;padding:16px;z-index:9}
+.modal .panel{max-width:520px;width:100%}
+.modal input{width:100%;min-height:50px;border-radius:12px;border:2px solid var(--line);padding:0 12px;background:var(--bg);font-size:16px;margin:6px 0 12px}
+</style>
+<footer class="band"><div class="wrap">
+  <p><b>Important:</b> For understanding only, not medical or legal advice. Always ask your doctor or chemist before changing any medicine.</p>
+  <p class="mut">Sample papers shown in the demo are made up. Built for TATVA National Hackathon 2026.</p>
+</div></footer>
+
+<div class="modal hide" id="modal" role="dialog" aria-modal="true" aria-label="Settings"><div class="panel">
+  <h2 style="font-size:26px">Settings</h2>
+  <p class="mut" style="font-size:15px">On the deployed site the AI key lives on the server. If you run the page on its own, paste a free Gemini API key from aistudio.google.com. It is stored only in this browser.</p>
+  <label for="keyIn"><b>Gemini API key (optional)</b></label>
+  <input id="keyIn" type="password" autocomplete="off" placeholder="AIza…">
+  <label for="modelIn"><b>Gemini model</b></label>
+  <input id="modelIn" type="text" placeholder="gemini-3.8-flash">
+  <p class="mut" id="engineNote" style="font-size:15px"></p>
+  <div class="row"><button id="saveSet" style="background:var(--band);color:#fff;border-color:var(--band)">Save</button><button id="closeSet">Close</button></div>
+</div></div>
+
+<script src="prompt.js"></script>
+<script>
+{
+/* ---------- tiny helpers ---------- */
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }
+};
+const localISO = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+let LANG = store.get('kb_lang_v2', 'en');
+let current = null;          // {result, image, engine}
+let settings = store.get('kb_settings', { key: '', model: '' });
+
+/* ---------- UI words in 4 languages ---------- */
+const T = {
+  hi:{what:'यह क्या है?',todo:'क्या करना है?',urg:'कितना ज़रूरी?',meds:'दवाइयाँ',lab:'जाँच के नंबर',dates:'तारीख और कागज़',docs:'साथ लगाने वाले कागज़',warn:'सुरक्षा जाँच',unc:'साफ़ नहीं पढ़ा गया — डॉक्टर या केमिस्ट से पूछें:',speak:'सुनो',stop:'रुको',slow:'धीरे',normal:'सामान्य',copy:'कॉपी',copied:'कॉपी हो गया',wa:'WhatsApp पर भेजें',green:'सामान्य',yellow:'जल्दी ध्यान दें',red:'बहुत ज़रूरी',m:'सुबह',a:'दोपहर',n:'रात',food:'खाना',days:'दिन',before:'खाने से पहले',after:'खाने के बाद',any:'कभी भी',unknown:'?',sos:'ज़रूरत पर',test:'जाँच',val:'नतीजा',rng:'सामान्य रेंज',high:'ज़्यादा',low:'कम',ok:'ठीक',end:'कोई शक हो तो डॉक्टर या केमिस्ट से पूछें।',rule:'नियम जाँच',ai:'AI'},
+  hinglish:{what:'Ye kya hai?',todo:'Kya karna hai?',urg:'Kitna zaroori?',meds:'Dawaiyan',lab:'Jaanch ke number',dates:'Tareekh aur kagaz',docs:'Saath lagane wale kagaz',warn:'Safety check',unc:'Saaf nahi padha gaya — doctor ya chemist se poochiye:',speak:'Suno',stop:'Ruko',slow:'Dheere',normal:'Normal',copy:'Copy',copied:'Copy ho gaya',wa:'WhatsApp par bhejo',green:'Normal',yellow:'Jaldi dhyan dein',red:'Bahut zaroori',m:'Subah',a:'Dopahar',n:'Raat',food:'Khana',days:'Din',before:'Khane se pehle',after:'Khane ke baad',any:'Kabhi bhi',unknown:'?',sos:'Zaroorat par',test:'Test',val:'Result',rng:'Normal range',high:'Zyada',low:'Kam',ok:'Theek',end:'Koi shaq ho to doctor ya chemist se poochiye.',rule:'Rule check',ai:'AI'},
+  mr:{what:'हे काय आहे?',todo:'काय करायचे?',urg:'किती तातडीचे?',meds:'औषधे',lab:'तपासणीचे आकडे',dates:'तारीख आणि कागदपत्रे',docs:'जोडायची कागदपत्रे',warn:'सुरक्षा तपासणी',unc:'नीट वाचता आले नाही — डॉक्टर किंवा केमिस्टला विचारा:',speak:'ऐका',stop:'थांबा',slow:'हळू',normal:'साधारण',copy:'कॉपी',copied:'कॉपी झाले',wa:'WhatsApp वर पाठवा',green:'सामान्य',yellow:'लवकर लक्ष द्या',red:'खूप तातडीचे',m:'सकाळ',a:'दुपार',n:'रात्र',food:'जेवण',days:'दिवस',before:'जेवणाआधी',after:'जेवणानंतर',any:'कधीही',unknown:'?',sos:'गरज असेल तेव्हा',test:'तपासणी',val:'निकाल',rng:'सामान्य मर्यादा',high:'जास्त',low:'कमी',ok:'ठीक',end:'काही शंका असल्यास डॉक्टर किंवा केमिस्टला विचारा.',rule:'नियम तपासणी',ai:'AI'},
+  en:{what:'What is this?',todo:'What to do?',urg:'How urgent?',meds:'Medicines',lab:'Test results',dates:'Dates and documents',docs:'Documents to attach',warn:'Safety check',unc:'Could not read clearly — confirm with doctor or chemist:',speak:'Listen',stop:'Stop',slow:'Slow',normal:'Normal',copy:'Copy',copied:'Copied',wa:'Send on WhatsApp',green:'Normal',yellow:'Act soon',red:'Very urgent',m:'Morning',a:'Afternoon',n:'Night',food:'Food',days:'Days',before:'Before food',after:'After food',any:'Any time',unknown:'?',sos:'Only if needed',test:'Test',val:'Result',rng:'Normal range',high:'High',low:'Low',ok:'Normal',end:'If in doubt, ask your doctor or chemist.',rule:'Rule check',ai:'AI'}
+};
+const VOICE = { hi: ['hi-IN'], hinglish: ['hi-IN', 'en-IN'], mr: ['mr-IN', 'hi-IN'], en: ['en-IN', 'en-GB', 'en-US'] };
+
+/* ---------- medicine safety rule engine (runs on every result, independent of the AI) ---------- */
+const BRANDS = {
+  'zerodol-p':['aceclofenac','paracetamol'],'zerodol':['aceclofenac'],'combiflam':['ibuprofen','paracetamol'],
+  'dolo':['paracetamol'],'crocin':['paracetamol'],'calpol':['paracetamol'],'pacimol':['paracetamol'],'paracetamol':['paracetamol'],'pcm':['paracetamol'],
+  'saridon':['paracetamol','propyphenazone','caffeine'],'sumo':['nimesulide','paracetamol'],'nise':['nimesulide'],'nimesulide':['nimesulide'],
+  'brufen':['ibuprofen'],'ibugesic':['ibuprofen'],'ibuprofen':['ibuprofen'],'voveran':['diclofenac'],'diclofenac':['diclofenac'],
+  'disprin':['aspirin'],'ecosprin':['aspirin'],'aspirin':['aspirin'],'naproxen':['naproxen'],'aceclofenac':['aceclofenac'],
+  'warfarin':['warfarin'],'warf':['warfarin'],'acitrom':['acenocoumarol'],'metformin':['metformin'],'glycomet':['metformin'],
+  'pan ':['pantoprazole'],'pantoprazole':['pantoprazole'],'pantocid':['pantoprazole']
+};
+const NSAID = new Set(['ibuprofen','diclofenac','aceclofenac','nimesulide','aspirin','naproxen']);
+const THIN = new Set(['warfarin','acenocoumarol']);
+function ingredients(m) {
+  const set = new Set();
+  String(m.generic || '').toLowerCase().split(/[,+/&]| and /).map(s => s.trim().replace(/[^a-z ].*$/, '').trim()).filter(Boolean).forEach(g => set.add(g));
+  const n = ' ' + String(m.name || '').toLowerCase() + ' ';
+  const keys = Object.keys(BRANDS).sort((a, b) => b.length - a.length);
+  for (const k of keys) if (n.includes(k.trim().length < 4 ? ' ' + k : k)) { BRANDS[k].forEach(g => set.add(g)); break; }
+  return [...set];
+}
+const RW = {
+  dup:{hi:(a,b,g)=>`${a} और ${b} दोनों में ${g} है। साथ लेने से पहले डॉक्टर या केमिस्ट से पूछें।`,hinglish:(a,b,g)=>`${a} aur ${b} dono mein ${g} hai. Saath lene se pehle doctor ya chemist se poochiye.`,mr:(a,b,g)=>`${a} आणि ${b} दोन्हीमध्ये ${g} आहे. एकत्र घेण्याआधी डॉक्टर किंवा केमिस्टला विचारा.`,en:(a,b,g)=>`${a} and ${b} both contain ${g}. Ask your doctor or chemist before taking them together.`},
+  pcm:{hi:'बड़ों के लिए एक दिन में कुल पैरासिटामोल 4000 mg से ज़्यादा नहीं होना चाहिए।',hinglish:'Badon ke liye ek din mein kul paracetamol 4000 mg se zyada nahi hona chahiye.',mr:'मोठ्यांसाठी दिवसात एकूण पॅरासिटामॉल 4000 mg पेक्षा जास्त नसावे.',en:'For adults, total paracetamol should not go above 4000 mg in a day.'},
+  nsaid:{hi:(a,b)=>`${a} और ${b} दोनों दर्द की दवा (NSAID) हैं। साथ लेने से पेट को नुकसान हो सकता है। डॉक्टर से पूछें।`,hinglish:(a,b)=>`${a} aur ${b} dono dard ki dawa (NSAID) hain. Saath lene se pet ko nuksaan ho sakta hai. Doctor se poochiye.`,mr:(a,b)=>`${a} आणि ${b} दोन्ही वेदनाशामक (NSAID) आहेत. एकत्र घेतल्यास पोटाला त्रास होऊ शकतो. डॉक्टरांना विचारा.`,en:(a,b)=>`${a} and ${b} are both painkillers (NSAIDs). Together they can harm the stomach. Ask your doctor.`},
+  thin:{hi:(a,b)=>`${a} खून पतला करती है। ${b} के साथ खून बहने का खतरा बढ़ता है। डॉक्टर से पूछें।`,hinglish:(a,b)=>`${a} khoon patla karti hai. ${b} ke saath bleeding ka khatra badhta hai. Doctor se poochiye.`,mr:(a,b)=>`${a} रक्त पातळ करते. ${b} सोबत रक्तस्रावाचा धोका वाढतो. डॉक्टरांना विचारा.`,en:(a,b)=>`${a} thins the blood. With ${b}, the risk of bleeding goes up. Ask your doctor.`}
+};
+function ruleCheck(meds) {
+  const out = { hi: [], hinglish: [], mr: [], en: [] };
+  const add = (fn, ...args) => Object.keys(out).forEach(l => out[l].push(typeof fn[l] === 'function' ? fn[l](...args) : fn[l]));
+  const list = (meds || []).map(m => ({ name: String(m.name || 'Dawai').trim(), ing: ingredients(m) }));
+  const seen = new Set(); let pcmDup = false;
+  for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) {
+    const A = list[i], B = list[j];
+    for (const g of A.ing) if (B.ing.includes(g) && !seen.has(g + A.name + B.name)) { seen.add(g + A.name + B.name); add(RW.dup, A.name, B.name, g); if (g === 'paracetamol') pcmDup = true; }
+    const an = A.ing.find(g => NSAID.has(g)), bn = B.ing.find(g => NSAID.has(g));
+    if (an && bn && an !== bn) add(RW.nsaid, A.name, B.name);
+    if ((A.ing.some(g => THIN.has(g)) && bn) ) add(RW.thin, A.name, B.name);
+    if ((B.ing.some(g => THIN.has(g)) && an) ) add(RW.thin, B.name, A.name);
+  }
+  if (pcmDup) add(RW.pcm);
+  return out;
+}
+
+/* ---------- sample papers (made up, pre-analysed so the demo works with no internet) ---------- */
+const SAMPLES = {
+  rx: { paper: `<div style="font-family:Kalam,cursive;background:#fff;color:#1c2a6e;padding:18px 20px;width:100%;font-size:17px;line-height:1.5"><div style="border-bottom:2px solid #1c2a6e;padding-bottom:6px;margin-bottom:8px;font-family:Mukta,sans-serif"><b style="font-size:19px">Dr. A. Sharma, MBBS, MD</b><br><span style="font-size:14px">Shanti Clinic, Station Road · Sample paper</span></div>Name: Ramesh Kumar &nbsp; Age 62/M &nbsp; 04/12/26<br><b style="font-size:22px">℞</b><br>1. Tab Pan 40 &nbsp; 1-0-0 &nbsp; (before bkfst) × 5d<br>2. Tab Metformin 500 &nbsp; 1-0-1 &nbsp; (after food) × 30d<br>3. Tab Combiflam &nbsp; 1-0-1 &nbsp; (A/F) × 3d<br>4. Tab Dolo 650 &nbsp; SOS for fever (max 3/day)<br><br>Adv: HbA1c after 3 months<br>Review after 7 days<div style="text-align:right;margin-top:6px">~ A. Sharma</div></div>`,
+    result: { readable:true, doc_type:'prescription', title:'Prescription - Dr. A. Sharma', confidence:'high', urgency:'yellow',
+      people:{person:'Ramesh Kumar, 62', doctor_or_office:'Dr. A. Sharma, Shanti Clinic', date_on_paper:'04/12/26'},
+      medicines:[
+        {name:'Pan 40',generic:'pantoprazole',strength:'40 mg',morning:true,afternoon:false,night:false,sos:false,food:'before',days:'5',unclear:false},
+        {name:'Metformin 500',generic:'metformin',strength:'500 mg',morning:true,afternoon:false,night:true,sos:false,food:'after',days:'30',unclear:false},
+        {name:'Combiflam',generic:'ibuprofen + paracetamol',strength:'',morning:true,afternoon:false,night:true,sos:false,food:'after',days:'3',unclear:false},
+        {name:'Dolo 650',generic:'paracetamol',strength:'650 mg',morning:false,afternoon:false,night:false,sos:true,food:'any',days:'',unclear:false}],
+      lab_values:[], dates:[{what:'Review with doctor',date:'after 7 days'},{what:'HbA1c test',date:'after 3 months'}], documents_needed:[], unclear_parts:[],
+      lang:{
+        hi:{what:'यह डॉक्टर की पर्ची है। इसमें 4 दवाइयाँ लिखी हैं।',todo:['Pan 40: सुबह नाश्ते से पहले, 5 दिन।','Metformin 500: सुबह और रात, खाने के बाद, 30 दिन।','Combiflam: सुबह और रात, खाने के बाद, 3 दिन।','Dolo 650: सिर्फ बुखार हो तब। दिन में 3 से ज़्यादा नहीं।','7 दिन बाद डॉक्टर को दोबारा दिखाएँ।','3 महीने बाद HbA1c जाँच कराएँ।'],urgent:'घबराएँ नहीं। 7 दिन बाद डॉक्टर से ज़रूर मिलें।',warnings:[]},
+        hinglish:{what:'Ye doctor ki parchi hai. Isme 4 dawaiyan likhi hain.',todo:['Pan 40: subah nashte se pehle, 5 din.','Metformin 500: subah aur raat, khane ke baad, 30 din.','Combiflam: subah aur raat, khane ke baad, 3 din.','Dolo 650: sirf bukhar ho tab. Din mein 3 se zyada nahi.','7 din baad doctor ko dobara dikhayein.','3 mahine baad HbA1c test karwayein.'],urgent:'Ghabraiye nahi. 7 din baad doctor se zaroor miliye.',warnings:[]},
+        mr:{what:'ही डॉक्टरांची चिठ्ठी आहे. यात 4 औषधे लिहिली आहेत.',todo:['Pan 40: सकाळी नाश्त्याआधी, 5 दिवस.','Metformin 500: सकाळी आणि रात्री, जेवणानंतर, 30 दिवस.','Combiflam: सकाळी आणि रात्री, जेवणानंतर, 3 दिवस.','Dolo 650: फक्त ताप असेल तेव्हा. दिवसात 3 पेक्षा जास्त नाही.','7 दिवसांनी डॉक्टरांना पुन्हा दाखवा.','3 महिन्यांनी HbA1c तपासणी करा.'],urgent:'घाबरू नका. 7 दिवसांनी डॉक्टरांना नक्की भेटा.',warnings:[]},
+        en:{what:'This is a doctor\'s prescription. It lists 4 medicines.',todo:['Pan 40: morning, before breakfast, 5 days.','Metformin 500: morning and night, after food, 30 days.','Combiflam: morning and night, after food, 3 days.','Dolo 650: only when there is fever. Not more than 3 a day.','See the doctor again after 7 days.','Get an HbA1c test after 3 months.'],urgent:'Do not worry. Meet the doctor again after 7 days.',warnings:[]}}}},
+  lab: { paper: `<div style="font-family:Mukta,sans-serif;background:#fff;color:#111;padding:16px 18px;width:100%;font-size:15px"><div style="display:flex;justify-content:space-between;border-bottom:2px solid #0a6;padding-bottom:6px"><b style="font-size:18px;color:#0a6">CITY PATH LAB</b><span>Sample report</span></div><p style="margin:6px 0">Patient: Sunita Devi · 45 Y / F · Date: 05-12-2026</p><table style="font-size:14px;margin:0"><tr><th style="color:#555">Test</th><th style="color:#555">Result</th><th style="color:#555">Ref. range</th></tr><tr><td>Fasting Blood Sugar</td><td><b>142 H</b> mg/dL</td><td>70 - 100</td></tr><tr><td>HbA1c</td><td><b>7.2 H</b> %</td><td>&lt; 5.7</td></tr><tr><td>Haemoglobin</td><td><b>11.2 L</b> g/dL</td><td>12.0 - 15.0</td></tr><tr><td>Serum Creatinine</td><td>0.8 mg/dL</td><td>0.6 - 1.1</td></tr></table><p style="margin:8px 0 0;font-size:13px;color:#555">-- End of report -- Please correlate clinically.</p></div>`,
+    result: { readable:true, doc_type:'lab_report', title:'Blood test report - City Path Lab', confidence:'high', urgency:'yellow',
+      people:{person:'Sunita Devi, 45',doctor_or_office:'City Path Lab',date_on_paper:'05-12-2026'}, medicines:[],
+      lab_values:[{test:'Fasting Blood Sugar',value:'142',unit:'mg/dL',range:'70 - 100',status:'high'},{test:'HbA1c',value:'7.2',unit:'%',range:'< 5.7',status:'high'},{test:'Haemoglobin',value:'11.2',unit:'g/dL',range:'12.0 - 15.0',status:'low'},{test:'Serum Creatinine',value:'0.8',unit:'mg/dL',range:'0.6 - 1.1',status:'normal'}],
+      dates:[], documents_needed:[], unclear_parts:[],
+      lang:{
+        hi:{what:'यह खून की जाँच की रिपोर्ट है। इसमें 4 जाँच हैं।',todo:['खाली पेट शुगर सामान्य से ज़्यादा है।','HbA1c भी ज़्यादा है। यह 3 महीने की शुगर बताता है।','हीमोग्लोबिन थोड़ा कम है।','Creatinine (किडनी) ठीक है।','इस हफ़्ते डॉक्टर को यह रिपोर्ट दिखाएँ।'],urgent:'घबराएँ नहीं। इस हफ़्ते डॉक्टर को दिखाएँ।',warnings:[]},
+        hinglish:{what:'Ye khoon ki jaanch ki report hai. Isme 4 test hain.',todo:['Khali pet sugar normal se zyada hai.','HbA1c bhi zyada hai. Ye 3 mahine ki sugar batata hai.','Haemoglobin thoda kam hai.','Creatinine (kidney) theek hai.','Is hafte doctor ko ye report dikhaiye.'],urgent:'Ghabraiye nahi. Is hafte doctor ko dikhaiye.',warnings:[]},
+        mr:{what:'हा रक्त तपासणीचा रिपोर्ट आहे. यात 4 तपासण्या आहेत.',todo:['उपाशीपोटी साखर सामान्यपेक्षा जास्त आहे.','HbA1c पण जास्त आहे. हे 3 महिन्यांची साखर सांगते.','हिमोग्लोबिन थोडे कमी आहे.','Creatinine (किडनी) ठीक आहे.','या आठवड्यात डॉक्टरांना हा रिपोर्ट दाखवा.'],urgent:'घाबरू नका. या आठवड्यात डॉक्टरांना दाखवा.',warnings:[]},
+        en:{what:'This is a blood test report. It has 4 tests.',todo:['Fasting sugar is higher than normal.','HbA1c is also high. It shows sugar of the last 3 months.','Haemoglobin is a little low.','Creatinine (kidney) is normal.','Show this report to a doctor this week.'],urgent:'Do not worry. Show it to a doctor this week.',warnings:[]}}}},
+  form: { paper: `<div style="font-family:Mukta,sans-serif;background:#fff;color:#111;padding:16px 18px;width:100%;font-size:15px;line-height:1.45"><div style="text-align:center;border-bottom:2px solid #333;padding-bottom:6px"><b style="font-size:17px">Krishi Sahayata Yojana — Application Form</b><br><span style="font-size:13px">Farmer Support Scheme · Sample</span></div><p style="margin:8px 0">Name of Applicant: ______________ &nbsp; Village: ________</p><p style="margin:4px 0"><b>Enclose:</b> (1) Two passport size photographs (2) Self-attested copy of Aadhaar (3) Copy of bank passbook (4) Land record — Khatauni / 7/12 extract</p><p style="margin:4px 0"><b>Last date of submission: 10 December 2026.</b> Submit at Gram Panchayat office. Incomplete forms will be rejected.</p><div style="display:flex;justify-content:flex-end"><span style="border:1px solid #333;width:80px;height:90px;display:grid;place-items:center;font-size:11px">Photo</span></div></div>`,
+    result: { readable:true, doc_type:'form', title:'Krishi Sahayata Yojana form', confidence:'high', urgency:'red',
+      people:{person:'',doctor_or_office:'Gram Panchayat office',date_on_paper:''}, medicines:[], lab_values:[],
+      dates:[{what:'Last date to submit',date:'2026-12-10'}],
+      documents_needed:['2 passport size photos','Aadhaar copy (self-attested)','Bank passbook copy','Land record (Khatauni / 7/12)'], unclear_parts:[],
+      lang:{
+        hi:{what:'यह सरकारी योजना का आवेदन फ़ॉर्म है। किसान सहायता के लिए।',todo:['आखिरी तारीख 10 दिसंबर 2026 है।','2 पासपोर्ट फ़ोटो लगाएँ।','आधार कार्ड की कॉपी पर अपने साइन करें।','बैंक पासबुक की कॉपी लगाएँ।','ज़मीन का कागज़ (खतौनी या 7/12) लगाएँ।','ग्राम पंचायत ऑफ़िस में जमा करें।'],urgent:'बहुत ज़रूरी। आखिरी तारीख बहुत पास है।',warnings:['अधूरा फ़ॉर्म रद्द हो जाएगा। सब कागज़ साथ लगाएँ।']},
+        hinglish:{what:'Ye sarkari yojana ka avedan form hai. Kisan sahayata ke liye.',todo:['Aakhri tareekh 10 December 2026 hai.','2 passport photo lagaiye.','Aadhaar card ki copy par apne sign kariye.','Bank passbook ki copy lagaiye.','Zameen ka kagaz (Khatauni ya 7/12) lagaiye.','Gram Panchayat office mein jama kariye.'],urgent:'Bahut zaroori. Aakhri tareekh bahut paas hai.',warnings:['Adhoora form reject ho jayega. Saare kagaz saath lagaiye.']},
+        mr:{what:'हा सरकारी योजनेचा अर्ज आहे. शेतकरी मदतीसाठी.',todo:['शेवटची तारीख 10 डिसेंबर 2026 आहे.','2 पासपोर्ट फोटो लावा.','आधार कार्डच्या प्रतीवर स्वतःची सही करा.','बँक पासबुकची प्रत जोडा.','जमिनीचा उतारा (7/12) जोडा.','ग्रामपंचायत कार्यालयात जमा करा.'],urgent:'खूप तातडीचे. शेवटची तारीख अगदी जवळ आहे.',warnings:['अपूर्ण अर्ज नाकारला जाईल. सर्व कागदपत्रे जोडा.']},
+        en:{what:'This is a government scheme application form, for farmer support.',todo:['Last date is 10 December 2026.','Attach 2 passport size photos.','Sign your Aadhaar copy yourself.','Attach a copy of your bank passbook.','Attach your land record (Khatauni or 7/12).','Submit at the Gram Panchayat office.'],urgent:'Very urgent. The last date is very close.',warnings:['An incomplete form will be rejected. Attach every document.']}}}}
+};
+
+/* ---------- normalise whatever the AI returns ---------- */
+function normalise(r) {
+  r = r && typeof r === 'object' ? r : {};
+  const arr = v => Array.isArray(v) ? v : [];
+  const L = r.lang || {};
+  const base = L.en || L.hinglish || L.hi || L.mr || { what: 'Could not read this paper.', todo: [], urgent: '', warnings: [] };
+  const lang = {};
+  for (const k of ['hi', 'hinglish', 'mr', 'en']) {
+    const x = L[k] || base;
+    lang[k] = { what: String(x.what || base.what || ''), todo: arr(x.todo).map(String), urgent: String(x.urgent || ''), warnings: arr(x.warnings).map(String) };
+  }
+  return {
+    readable: r.readable !== false, doc_type: r.doc_type || 'other', title: String(r.title || 'Paper'),
+    confidence: r.confidence || 'medium', urgency: ['green', 'yellow', 'red'].includes(r.urgency) ? r.urgency : 'yellow',
+    people: r.people || {}, medicines: arr(r.medicines), lab_values: arr(r.lab_values), dates: arr(r.dates),
+    documents_needed: arr(r.documents_needed).filter(Boolean), unclear_parts: arr(r.unclear_parts).filter(Boolean), lang
+  };
+}
+function parseJSON(t) {
+  if (t && typeof t === 'object') return t;
+  t = String(t || '').trim().replace(/^```(?:json)?/i, '').replace(/```$/, '').trim();
+  const a = t.indexOf('{'), b = t.lastIndexOf('}');
+  return JSON.parse(a >= 0 ? t.slice(a, b + 1) : t);
+}
+
+/* ---------- image preparation (small + fast for low-end phones) ---------- */
+function loadImg(file) {
+  return new Promise((ok, bad) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => bad(new Error('img')); i.src = URL.createObjectURL(file); });
+}
+async function prepare(file) {
+  const img = await loadImg(file);
+  const draw = (max, q) => { const s = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight)); const c = document.createElement('canvas');
+    c.width = Math.round(img.naturalWidth * s); c.height = Math.round(img.naturalHeight * s); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', q); };
+  const big = draw(1600, 0.85), thumb = draw(160, 0.6);
+  const bin = atob(big.split(',')[1]); const u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+  return { dataURL: big, base64: big.split(',')[1], blob: new Blob([u8], { type: 'image/jpeg' }), thumb };
+}
+
+/* ---------- AI engines: Claude (preview host) -> server Gemini -> browser Gemini key ---------- */
+async function getSample() {
+  if (typeof window.claude === 'undefined' || !window.claude.use) return null;
+  try { const s = await window.claude.use('sample'); if (!s) return null; const lim = await s.limits(); return lim && lim.images ? s : null; } catch (e) { return null; }
+}
+async function analyse(pic) {
+  const prompt = window.KB_buildPrompt(localISO());
+  const sample = await getSample();
+  if (sample) {
+    const res = await sample(prompt, { images: [pic.blob], modelTier: 'default' });
+    return { result: parseJSON(res.text), engine: 'Claude (preview)' };
+  }
+  let serverErr = '';
+  try {
+    const r = await fetch('api/analyze', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ image: pic.base64, mime: 'image/jpeg' }) });
+    if (r.ok) { const j = await r.json(); return { result: parseJSON(j.text), engine: 'Gemini · ' + j.model }; }
+    serverErr = 'server ' + r.status;
+  } catch (e) { serverErr = 'no server'; }
+  if (settings.key) {
+    const models = [settings.model || 'gemini-3.8-flash', 'gemini-3.6-flash'];
+    let last = '';
+    for (const m of [...new Set(models)]) {
+      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(m)}:generateContent`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': settings.key },
+        body: JSON.stringify({ contents: [{ parts: [{ text: prompt }, { inline_data: { mime_type: 'image/jpeg', data: pic.base64 } }] }], generationConfig: { responseMimeType: 'application/json' } })
+      });
+      const j = await r.json().catch(() => ({}));
+      if (r.ok) return { result: parseJSON((j.candidates?.[0]?.content?.parts || []).map(p => p.text || '').join('')), engine: 'Gemini · ' + m };
+      last = (j.error && j.error.message) || ('HTTP ' + r.status);
+    }
+    throw new Error(last);
+  }
+  const e = new Error('NO_ENGINE'); e.detail = serverErr; throw e;
+}
+
+/* ---------- speech ---------- */
+let rate = store.get('kb_rate', 0.85), speaking = false, sentences = [];
+function speechText(r, l) {
+  const x = r.lang[l], rules = ruleCheck(r.medicines)[l];
+  return [x.what, ...x.todo, x.urgent, ...x.warnings, ...rules, T[l].end].filter(Boolean).join(' ');
+}
+function splitSent(t) { return (t.match(/[^.!?।]+[.!?।]?/g) || []).map(s => s.trim()).filter(Boolean); }
+function pickVoice(l) {
+  const vs = (window.speechSynthesis && speechSynthesis.getVoices()) || [];
+  for (const code of VOICE[l]) { const v = vs.find(v => v.lang.replace('_', '-').toLowerCase() === code.toLowerCase()) || vs.find(v => v.lang.toLowerCase().startsWith(code.slice(0, 2))); if (v) return { v, code }; }
+  return { v: null, code: VOICE[l][0] };
+}
+function stopSpeak() { try { speechSynthesis.cancel(); } catch (e) {} speaking = false; document.querySelectorAll('.say span.on').forEach(s => s.classList.remove('on')); setSpeakBtn(); }
+function setSpeakBtn() { const b = $('#spk'); if (b) b.innerHTML = speaking ? `■ ${T[LANG].stop}` : `🔊 ${T[LANG].speak}`; }
+function speak() {
+  if (!window.speechSynthesis) { $('#sayNote').textContent = 'This browser cannot speak. Please open it in Chrome.'; return; }
+  if (speaking) return stopSpeak();
+  speechSynthesis.cancel(); speaking = true; setSpeakBtn();
+  const { v, code } = pickVoice(LANG); const spans = document.querySelectorAll('.say span');
+  sentences.forEach((s, i) => {
+    const u = new SpeechSynthesisUtterance(s); u.lang = code; if (v) u.voice = v; u.rate = rate;
+    u.onstart = () => { spans.forEach(x => x.classList.remove('on')); spans[i] && spans[i].classList.add('on'); };
+    if (i === sentences.length - 1) u.onend = u.onerror = () => { speaking = false; spans.forEach(x => x.classList.remove('on')); setSpeakBtn(); };
+    speechSynthesis.speak(u);
+  });
+}
+if (window.speechSynthesis) speechSynthesis.onvoiceschanged = () => {};
+
+/* ---------- render result ---------- */
+const ICON = { prescription: '💊', lab_report: '🩸', form: '📄', notice: '📢', bill: '🧾', other: '📃' };
+function tick(on) { return on ? '<b style="color:var(--grn);font-size:22px">✔</b>' : '<span class="mut">—</span>'; }
+function render() {
+  if (!current) return;
+  const r = current.result, l = LANG, t = T[l], x = r.lang[l], rules = ruleCheck(r.medicines)[l];
+  sentences = splitSent(speechText(r, l));
+  const allWarn = [...x.warnings.map(w => [t.ai, w]), ...rules.map(w => [t.rule, w])];
+  let h = `<div class="head"><span style="font-size:34px">${ICON[r.doc_type] || '📃'}</span><div style="flex:1"><h2 style="font-size:26px">${esc(r.title)}</h2>
+    <span class="mut" style="font-size:15px">${esc([r.people.person, r.people.doctor_or_office, r.people.date_on_paper].filter(Boolean).join(' · '))}</span></div>
+    <span class="badge ${r.urgency}">${r.urgency === 'red' ? '⚠' : r.urgency === 'yellow' ? '●' : '✔'} ${t[r.urgency]}</span></div>`;
+  h += `<div class="speak"><button class="big" id="spk">🔊 ${t.speak}</button><button id="rateBtn">${rate < 0.95 ? '🐢 ' + t.slow : '▶ ' + t.normal}</button></div>
+    <div class="say" lang="${l === 'en' || l === 'hinglish' ? 'en' : l}">${sentences.map(s => `<span>${esc(s)}</span>`).join(' ')}</div><p class="mut" id="sayNote" style="font-size:14px;margin:4px 0 0"></p>`;
+  if (allWarn.length) h += `<div class="warn" role="alert"><h3>⚠ ${t.warn}</h3><ul>${allWarn.map(([k, w]) => `<li><small>${esc(k)}</small>${esc(w)}</li>`).join('')}</ul></div>`;
+  h += `<div class="boxes"><div class="box"><h3>${t.what}</h3><p style="margin:0">${esc(x.what)}</p></div>
+    <div class="box"><h3>${t.todo}</h3><ul>${x.todo.map(s => `<li>${esc(s)}</li>`).join('')}</ul></div>
+    <div class="box u-${r.urgency}"><h3>${t.urg}</h3><p style="margin:0"><b>${t[r.urgency]}.</b> ${esc(x.urgent)}</p></div></div>`;
+  const meds = r.medicines.filter(m => m && m.name);
+  if (meds.length) h += `<div class="sec"><h3>💊 ${t.meds}</h3><div class="scroll"><table class="meds"><thead><tr><th>${t.meds}</th><th class="c">☀<span class="tl"> ${t.m}</span></th><th class="c">🌤<span class="tl"> ${t.a}</span></th><th class="c">🌙<span class="tl"> ${t.n}</span></th><th>${t.food}</th><th>${t.days}</th></tr></thead><tbody>${meds.map(m => `<tr><td><b>${esc(m.name)}</b>${m.unclear ? ' <span class="lo">?</span>' : ''}${m.strength && !String(m.name).includes(String(m.strength).split(' ')[0]) ? `<br><small class="mut">${esc(m.strength)}</small>` : ''}</td>${m.sos ? `<td colspan="3" class="c"><b>${t.sos}</b></td>` : `<td class="c">${tick(m.morning)}</td><td class="c">${tick(m.afternoon)}</td><td class="c">${tick(m.night)}</td>`}<td>${t[m.food] || esc(m.food)}</td><td>${esc(m.days)}</td></tr>`).join('')}</tbody></table></div></div>`;
+  if (r.lab_values.length) h += `<div class="sec"><h3>🩸 ${t.lab}</h3><table class="stack"><thead><tr><th>${t.test}</th><th>${t.val}</th><th>${t.rng}</th><th></th></tr></thead><tbody>${r.lab_values.map(v => { const c = v.status === 'high' ? 'hi' : v.status === 'low' ? 'lo' : v.status === 'normal' ? 'ok' : ''; const w = v.status === 'high' ? '▲ ' + t.high : v.status === 'low' ? '▼ ' + t.low : v.status === 'normal' ? '✔ ' + t.ok : ''; return `<tr><td>${esc(v.test)}</td><td><b>${esc(v.value)}</b> ${esc(v.unit)}</td><td>${esc(v.range)}</td><td class="${c}">${w}</td></tr>`; }).join('')}</tbody></table></div>`;
+  if (r.dates.length || r.documents_needed.length) h += `<div class="sec"><h3>📅 ${t.dates}</h3><ul>${r.dates.map(d => `<li><b>${esc(d.date)}</b> — ${esc(d.what)}</li>`).join('')}</ul>${r.documents_needed.length ? `<b>${t.docs}:</b><ul>${r.documents_needed.map(d => `<li>☐ ${esc(d)}</li>`).join('')}</ul>` : ''}</div>`;
+  if (r.unclear_parts.length || r.confidence === 'low' || !r.readable) h += `<div class="unc"><b>❓ ${t.unc}</b><ul style="margin:4px 0 0">${(r.unclear_parts.length ? r.unclear_parts : ['The photo is not clear. Please retake it in good light.']).map(u => `<li>${esc(u)}</li>`).join('')}</ul></div>`;
+  const share = `${r.title}\n\n${x.what}\n${x.todo.map(s => '• ' + s).join('\n')}\n${x.urgent}\n${[...x.warnings, ...rules].map(w => '⚠ ' + w).join('\n')}\n\n— Kagaz Bolta Hai`;
+  h += `<div class="acts"><a class="wa" id="waLink" href="https://wa.me/?text=${encodeURIComponent(share)}" target="_blank" rel="noopener">🟢 ${t.wa}</a><button id="copyBtn">📋 ${t.copy}</button></div>
+    <p class="disc">Read by: ${esc(current.engine)}${current.demo ? ' · sample paper, pre-analysed' : ''}. For understanding only, not medical advice.</p>`;
+  $('#out').innerHTML = h;
+  document.querySelectorAll('#out table.stack').forEach(tb => { const hd = [...tb.rows[0].cells].map(c => c.textContent); [...tb.tBodies[0].rows].forEach(r => [...r.cells].forEach((c, i) => c.dataset.l = hd[i] || '')); });
+  $('#spk').onclick = speak;
+  $('#rateBtn').onclick = () => { rate = rate < 0.95 ? 1 : 0.8; store.set('kb_rate', rate); stopSpeak(); render(); };
+  $('#copyBtn').onclick = async e => { try { await navigator.clipboard.writeText(share); e.target.textContent = '✔ ' + t.copied; } catch (er) { e.target.textContent = '✖'; } };
+}
+function showLoading(steps) {
+  let i = 0; $('#out').innerHTML = `<div class="load"><div class="dots"><i></i><i></i><i></i></div><h2 style="font-size:24px;margin-top:16px" id="ldTxt">${steps[0]}</h2><p class="mut">5–15 seconds</p></div>`;
+  return setInterval(() => { i = (i + 1) % steps.length; const e = $('#ldTxt'); if (e) e.textContent = steps[i]; }, 2200);
+}
+function showError(e) {
+  const noEngine = e.message === 'NO_ENGINE';
+  $('#out').innerHTML = `<div class="err"><h2 style="font-size:24px">${noEngine ? 'AI is not connected yet' : 'Could not read the paper'}</h2>
+    <p>${noEngine ? 'Add a free Gemini API key in Settings, or try the 3 sample papers.' : 'Retake the photo in good light, straight on, with the whole paper visible.'}</p>
+    <p class="mut" style="font-size:14px">${esc(noEngine ? (e.detail || '') : e.message)}</p>${noEngine ? '<button id="openSet2">⚙ Settings</button>' : ''}</div>`;
+  const b = $('#openSet2'); if (b) b.onclick = openSettings;
+}
+
+/* ---------- flows ---------- */
+function setViewer(html) { $('#viewer').innerHTML = html; }
+function openSample(id) {
+  stopSpeak(); const s = SAMPLES[id];
+  setViewer(s.paper);
+  current = { result: normalise(s.result), engine: 'Demo', demo: true, sample: id };
+  render(); saveHist({ sample: id }); scrollResult();
+}
+function scrollResult() { if (innerWidth < 860) $('#out').scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+async function handleFile(file) {
+  if (!file || !/^image\//.test(file.type)) return;
+  stopSpeak();
+  let pic; try { pic = await prepare(file); } catch (e) { showError(new Error('Could not open this photo. Please use a JPG or PNG image.')); return; }
+  setViewer(`<img alt="Your paper" src="${pic.dataURL}">`); scrollResult();
+  const timer = showLoading(['📷 Reading the photo…', '🧠 Understanding the meaning…', '💊 Running safety checks…', '🗣 Writing it in your language…']);
+  try {
+    const { result, engine } = await analyse(pic);
+    current = { result: normalise(result), engine, demo: false };
+    render(); saveHist({ thumb: pic.thumb });
+  } catch (e) { showError(e); } finally { clearInterval(timer); }
+}
+
+/* ---------- history ---------- */
+function saveHist(extra) {
+  const h = store.get('kb_hist', []);
+  h.unshift({ id: Date.now(), ts: Date.now(), engine: current.engine, demo: !!current.demo, result: current.result, ...extra });
+  let list = h.slice(0, 15); while (list.length && !store.set('kb_hist', list)) list = list.slice(0, -1);
+  drawHist();
+}
+function when(ts) {
+  const d = new Date(ts), today = localISO(), y = new Date(); y.setDate(y.getDate() - 1);
+  const k = localISO(d); return k === today ? 'Today' : k === localISO(y) ? 'Yesterday' : d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+}
+const TYPE_WORDS = { prescription: ['dawai','dawa','dava','parchi','prescription','medicine','दवा','दवाई','पर्ची','औषध','चिठ्ठी'], lab_report: ['report','test','jaanch','janch','blood','khoon','रिपोर्ट','जाँच','जांच','खून','तपासणी'], form: ['form','farm','notice','sarkari','yojana','फॉर्म','फ़ॉर्म','नोटिस','सरकारी','योजना','अर्ज'] };
+function matchQuery(item, q) {
+  q = q.toLowerCase().trim(); if (!q) return true;
+  const d = localISO(new Date(item.ts)), y = new Date(); y.setDate(y.getDate() - 1);
+  if ((/(^|\s)(kal|कल|काल)(\s|$)/.test(q) || q.includes('yesterday')) && d !== localISO(y)) return false;
+  if ((/(^|\s)(aaj|आज)(\s|$)/.test(q) || q.includes('today')) && d !== localISO()) return false;
+  for (const [type, words] of Object.entries(TYPE_WORDS)) if (words.some(w => q.includes(w))) { const it = item.result.doc_type === 'notice' ? 'form' : item.result.doc_type; if (it !== type) return false; return true; }
+  const words = q.split(/\s+/).filter(w => w.length > 2 && !['wali','wala','dikhao','दिखाओ','वाली','show','my'].includes(w));
+  const hay = JSON.stringify(item.result).toLowerCase();
+  return !words.length || words.some(w => hay.includes(w));
+}
+function drawHist() {
+  const q = $('#q').value, h = store.get('kb_hist', []).filter(i => matchQuery(i, q));
+  const col = { green: 'var(--grn)', yellow: 'var(--yel)', red: 'var(--red)' };
+  $('#hist').innerHTML = h.length ? h.map(i => `<button class="card" data-id="${i.id}">${i.thumb ? `<img alt="" src="${esc(i.thumb)}">` : `<span class="ph">${ICON[i.result.doc_type] || '📃'}</span>`}<span><b>${esc(i.result.title)}</b><small><span class="dot" style="background:${col[i.result.urgency]}"></span>${when(i.ts)}${i.demo ? ' · sample' : ''}</small></span></button>`).join('')
+    : `<p class="mut">${q ? 'Nothing found' : 'No papers yet'}</p>`;
+}
+$('#hist').addEventListener('click', e => {
+  const c = e.target.closest('.card'); if (!c) return;
+  const it = store.get('kb_hist', []).find(i => String(i.id) === c.dataset.id); if (!it) return;
+  stopSpeak(); current = { result: normalise(it.result), engine: it.engine, demo: it.demo };
+  setViewer(it.sample ? SAMPLES[it.sample].paper : it.thumb ? `<img alt="Saved paper" src="${esc(it.thumb)}" style="max-height:220px">` : '');
+  render(); $('#out').scrollIntoView({ behavior: 'smooth', block: 'start' });
+});
+$('#q').addEventListener('input', drawHist);
+$('#clrBtn').onclick = () => { store.set('kb_hist', []); drawHist(); };
+$('#micBtn').onclick = () => {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition, b = $('#micBtn');
+  if (!SR) { b.textContent = '🎤 Not supported here'; return; }
+  try {
+    const rec = new SR(); rec.lang = LANG === 'mr' ? 'mr-IN' : LANG === 'hi' ? 'hi-IN' : 'en-IN'; rec.interimResults = false;
+    b.textContent = '🎤 Listening…';
+    rec.onresult = ev => { $('#q').value = ev.results[0][0].transcript; drawHist(); const first = $('#hist .card'); if (first && $('#hist').children.length === 1) first.click(); };
+    rec.onerror = () => { b.textContent = '🎤 Mic not available'; };
+    rec.onend = () => setTimeout(() => { b.textContent = '🎤 Voice search'; }, 1500);
+    rec.start();
+  } catch (e) { b.textContent = '🎤 Mic not available'; }
+};
+
+/* ---------- wiring ---------- */
+document.querySelectorAll('.langs button').forEach(b => {
+  b.setAttribute('aria-pressed', String(b.dataset.l === LANG));
+  b.onclick = () => { LANG = b.dataset.l; store.set('kb_lang_v2', LANG); document.querySelectorAll('.langs button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); stopSpeak(); render(); };
+});
+document.querySelectorAll('.samples button').forEach(b => b.onclick = () => openSample(b.dataset.s));
+$('#camBtn').onclick = () => $('#camIn').click();
+$('#upBtn').onclick = () => $('#upIn').click();
+$('#camIn').onchange = e => { handleFile(e.target.files[0]); e.target.value = ''; };
+$('#upIn').onchange = e => { handleFile(e.target.files[0]); e.target.value = ''; };
+const drop = $('#drop');
+['dragenter', 'dragover'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('over'); }));
+['dragleave', 'drop'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('over'); }));
+drop.addEventListener('drop', e => handleFile(e.dataTransfer.files[0]));
+function openSettings() {
+  $('#keyIn').value = settings.key || ''; $('#modelIn').value = settings.model || '';
+  $('#engineNote').textContent = typeof window.claude !== 'undefined' ? 'This preview reads papers with Claude. The deployed site uses Gemini.' : 'Order tried: server key (api/analyze) → your key below.';
+  $('#modal').classList.remove('hide'); $('#keyIn').focus();
+}
+$('#gearBtn').onclick = openSettings;
+$('#closeSet').onclick = () => $('#modal').classList.add('hide');
+$('#saveSet').onclick = () => { settings = { key: $('#keyIn').value.trim(), model: $('#modelIn').value.trim() }; store.set('kb_settings', settings); $('#modal').classList.add('hide'); };
+$('#modal').addEventListener('click', e => { if (e.target.id === 'modal') $('#modal').classList.add('hide'); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') $('#modal').classList.add('hide'); });
+drawHist();
+}
+</script>
+</body>
+</html>
